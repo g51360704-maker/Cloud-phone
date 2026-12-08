@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences and default 24/7 CloudRig console settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Operator display name"
+        },
+        "preferredRegion": {
+          "type": "string",
+          "enum": ["SG-1", "TH-1", "JP-2", "HK-1"]
+        },
+        "ecoAfkDefault": {
+          "type": "boolean"
+        },
+        "autoReconnectDefault": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredRegion",
+        "ecoAfkDefault",
+        "autoReconnectDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudPhone": {
+      "title": "CloudPhone",
+      "description": "Virtual Android Cloud Phone instance configured for 24/7 AFK game farming.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "gameTitle": {
+          "type": "string"
+        },
+        "gameGenre": {
+          "type": "string",
+          "enum": ["RPG", "STRATEGY", "MMO", "IDLE"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["AERO_S2", "TITAN_PRO", "ULTRA_GPU"]
+        },
+        "region": {
+          "type": "string",
+          "enum": ["SG-1", "TH-1", "JP-2", "HK-1"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["RUNNING", "PAUSED", "STOPPED"]
+        },
+        "farmMode": {
+          "type": "string",
+          "enum": ["AUTO_QUEST", "DUNGEON_LOOP", "RESOURCE_MINE", "BOSS_SNIPER", "DAILY_SWEEP"]
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["720p", "1080p"]
+        },
+        "fpsLimit": {
+          "type": "integer"
+        },
+        "ecoMode": {
+          "type": "boolean"
+        },
+        "autoRestart": {
+          "type": "boolean"
+        },
+        "antiAfkIntervalSec": {
+          "type": "integer"
+        },
+        "pingMs": {
+          "type": "integer"
+        },
+        "cpuLoadPct": {
+          "type": "integer"
+        },
+        "ramUsedMb": {
+          "type": "integer"
+        },
+        "totalUptimeMinutes": {
+          "type": "integer"
+        },
+        "cyclesCompleted": {
+          "type": "integer"
+        },
+        "activeMacroName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "gameTitle",
+        "gameGenre",
+        "tier",
+        "region",
+        "status",
+        "farmMode",
+        "resolution",
+        "fpsLimit",
+        "ecoMode",
+        "autoRestart",
+        "antiAfkIntervalSec",
+        "pingMs",
+        "cpuLoadPct",
+        "ramUsedMb",
+        "totalUptimeMinutes",
+        "cyclesCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmMacro": {
+      "title": "FarmMacro",
+      "description": "24/7 automation script and schedule attached to cloud phone instances.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "targetGame": {
+          "type": "string"
+        },
+        "scheduleMode": {
+          "type": "string",
+          "enum": ["LOOP_24H", "INTERVAL_30M", "DAILY_RESET", "BOSS_WINDOW"]
+        },
+        "intervalSeconds": {
+          "type": "integer"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "runCount": {
+          "type": "integer"
+        },
+        "assignedPhoneId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "targetGame",
+        "scheduleMode",
+        "intervalSeconds",
+        "enabled",
+        "steps",
+        "runCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmLog": {
+      "title": "FarmLog",
+      "description": "24/7 farming telemetry and action audit log entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "phoneId": {
+          "type": "string"
+        },
+        "phoneName": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["START", "PAUSE", "STOP", "MACRO", "HEARTBEAT", "RECONNECT", "LOOT", "BATCH"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "phoneId",
+        "phoneName",
+        "category",
+        "message",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user's CloudRig preferences profile."
+    },
+    "/users/{userId}/cloud_phones/{phoneId}": {
+      "schema": {
+        "$ref": "#/entities/CloudPhone"
+      },
+      "description": "User's 24/7 Cloud Phone instances."
+    },
+    "/users/{userId}/macros/{macroId}": {
+      "schema": {
+        "$ref": "#/entities/FarmMacro"
+      },
+      "description": "User's automated AFK farming macro profiles."
+    },
+    "/users/{userId}/farm_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/FarmLog"
+      },
+      "description": "User's 24/7 farming activity and milestone logs."
+    }
+  }
+}

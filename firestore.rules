@@ -1,0 +1,237 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRegion(region) {
+      return region in ['SG-1', 'TH-1', 'JP-2', 'HK-1'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.preferredRegion is string && isValidRegion(data.preferredRegion) &&
+             data.ecoAfkDefault is bool &&
+             data.autoReconnectDefault is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudPhone(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+             data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 60 &&
+             data.gameGenre in ['RPG', 'STRATEGY', 'MMO', 'IDLE'] &&
+             data.tier in ['AERO_S2', 'TITAN_PRO', 'ULTRA_GPU'] &&
+             data.region is string && isValidRegion(data.region) &&
+             data.status in ['RUNNING', 'PAUSED', 'STOPPED'] &&
+             data.farmMode in ['AUTO_QUEST', 'DUNGEON_LOOP', 'RESOURCE_MINE', 'BOSS_SNIPER', 'DAILY_SWEEP'] &&
+             data.resolution in ['720p', '1080p'] &&
+             data.fpsLimit is int && data.fpsLimit >= 15 && data.fpsLimit <= 120 &&
+             data.ecoMode is bool &&
+             data.autoRestart is bool &&
+             data.antiAfkIntervalSec is int && data.antiAfkIntervalSec >= 15 && data.antiAfkIntervalSec <= 600 &&
+             data.pingMs is int && data.pingMs >= 1 && data.pingMs <= 999 &&
+             data.cpuLoadPct is int && data.cpuLoadPct >= 0 && data.cpuLoadPct <= 100 &&
+             data.ramUsedMb is int && data.ramUsedMb >= 0 && data.ramUsedMb <= 32768 &&
+             data.totalUptimeMinutes is int && data.totalUptimeMinutes >= 0 &&
+             data.cyclesCompleted is int && data.cyclesCompleted >= 0 &&
+             (!('activeMacroName' in data) || (data.activeMacroName is string && data.activeMacroName.size() <= 60)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFarmMacro(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.targetGame is string && data.targetGame.size() >= 1 && data.targetGame.size() <= 60 &&
+             data.scheduleMode in ['LOOP_24H', 'INTERVAL_30M', 'DAILY_RESET', 'BOSS_WINDOW'] &&
+             data.intervalSeconds is int && data.intervalSeconds >= 5 && data.intervalSeconds <= 86400 &&
+             data.enabled is bool &&
+             data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 12 &&
+             data.steps[0] is string && data.steps[0].size() >= 1 && data.steps[0].size() <= 120 &&
+             data.runCount is int && data.runCount >= 0 &&
+             (!('assignedPhoneId' in data) || (data.assignedPhoneId is string && data.assignedPhoneId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFarmLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.phoneId is string && data.phoneId.size() >= 1 && data.phoneId.size() <= 128 &&
+             data.phoneName is string && data.phoneName.size() >= 1 && data.phoneName.size() <= 60 &&
+             data.category in ['START', 'PAUSE', 'STOP', 'MACRO', 'HEARTBEAT', 'RECONNECT', 'LOOT', 'BATCH'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredRegion',
+                         'ecoAfkDefault', 'autoReconnectDefault',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'preferredRegion',
+                         'ecoAfkDefault', 'autoReconnectDefault',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'preferredRegion',
+                         'ecoAfkDefault', 'autoReconnectDefault', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cloud_phones/{phoneId} {
+        allow get: if isOwner(userId) && isValidId(phoneId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'gameTitle', 'gameGenre', 'tier',
+                           'region', 'status', 'farmMode', 'resolution', 'fpsLimit',
+                           'ecoMode', 'autoRestart', 'antiAfkIntervalSec',
+                           'pingMs', 'cpuLoadPct', 'ramUsedMb',
+                           'totalUptimeMinutes', 'cyclesCompleted',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'gameTitle', 'gameGenre', 'tier',
+                           'region', 'status', 'farmMode', 'resolution', 'fpsLimit',
+                           'ecoMode', 'autoRestart', 'antiAfkIntervalSec',
+                           'pingMs', 'cpuLoadPct', 'ramUsedMb',
+                           'totalUptimeMinutes', 'cyclesCompleted',
+                           'activeMacroName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudPhone(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(phoneId) &&
+                         isValidCloudPhone(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Toggle or change power/farm status & telemetry
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'cpuLoadPct', 'ramUsedMb', 'pingMs',
+                             'totalUptimeMinutes', 'cyclesCompleted', 'updatedAt'
+                           ]) ||
+                           // Action: Update configuration, farm settings, or attached macro
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'gameTitle', 'gameGenre', 'tier', 'region',
+                             'farmMode', 'resolution', 'fpsLimit', 'ecoMode',
+                             'autoRestart', 'antiAfkIntervalSec', 'activeMacroName',
+                             'updatedAt'
+                           ]) ||
+                           // Action: Record macro execution cycle on instance
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'cyclesCompleted', 'totalUptimeMinutes',
+                             'activeMacroName', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(phoneId);
+      }
+
+      match /macros/{macroId} {
+        allow get: if isOwner(userId) && isValidId(macroId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(macroId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'targetGame', 'scheduleMode',
+                           'intervalSeconds', 'enabled', 'steps', 'runCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'targetGame', 'scheduleMode',
+                           'intervalSeconds', 'enabled', 'steps', 'runCount',
+                           'assignedPhoneId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFarmMacro(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(macroId) &&
+                         isValidFarmMacro(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Toggle macro enabled state
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'enabled', 'updatedAt'
+                           ]) ||
+                           // Action: Increment run count when executed
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'runCount', 'updatedAt'
+                           ]) ||
+                           // Action: Edit macro script & schedule
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'targetGame', 'scheduleMode', 'intervalSeconds',
+                             'enabled', 'steps', 'assignedPhoneId', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(macroId);
+      }
+
+      match /farm_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'phoneId', 'phoneName',
+                           'category', 'message', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'phoneId', 'phoneName',
+                           'category', 'message', 'createdAt'
+                         ]) &&
+                         isValidFarmLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

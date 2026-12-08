@@ -1,0 +1,6 @@
+{
+  "name": "CloudRig",
+  "description": "24/7 Cloud Phone and AFK Game Farming Console for managing virtual Android instances, macro scripts, and uptime monitoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
